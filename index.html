@@ -170,6 +170,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .p-body{overflow:visible}
   .stage-head .wf{margin-left:0}
 }
+/* 창업자 메모 */
+.memo{margin:8px 0 0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--sunk)}
+.memo-h{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;display:flex;justify-content:space-between}
+.memo-item{margin-top:6px;padding:6px 8px;background:var(--surface);border-radius:4px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo-meta{font-size:10.5px;color:var(--muted);margin-bottom:2px}
+.memo textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit;font-size:12px;background:var(--surface);color:var(--ink);resize:vertical;min-height:52px}
+.memo-row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.memo-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;font-size:12px;background:var(--surface);color:var(--ink)}
+.memo-row button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.memo-row button:disabled{opacity:.5;cursor:default}
+.memo-msg{font-size:11px;color:var(--muted);flex-basis:100%}
+.memo-msg.err{color:var(--mark)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
@@ -634,7 +647,61 @@ const nav=$('#nav'), stage=$('#stage'), pBody=$('#pBody'), sel=$('#screenSel');
 const VIS=SCREENS.filter(s=>SHOW_GROUPS.includes(s.group));
 let cur=VIS[0], active=null, tab='all', filter='all';
 const qCount=s=>s.notes.reduce((a,n)=>a+n.subs.filter(x=>x.st===q).length,0);
-const esc=t=>t;
+/* 창업자 메모: 구글 시트(Apps Script 웹 앱)에 저장. 주소가 비어 있으면 메모 칸은 '연결 전'으로 보인다 */
+const MEMO_URL='';
+let MEMOS={}, memoState=MEMO_URL?'loading':'off';
+const drafts={}, msgs={};
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let memoName=''; try{memoName=localStorage.getItem('insolMemoName')||''}catch(e){}
+async function loadMemos(){
+  if(!MEMO_URL) return;
+  try{
+    const r=await fetch(MEMO_URL,{cache:'no-store'}); const d=await r.json();
+    MEMOS={}; (d.memos||[]).forEach(m=>{(MEMOS[m.key]=MEMOS[m.key]||[]).push(m)});
+    memoState='ok';
+  }catch(e){memoState='error'}
+  buildNav(); renderPanel();
+}
+function memoHTML(key){
+  const list=MEMOS[key]||[];
+  const items=list.map(m=>`<div class="memo-item"><div class="memo-meta">${escH(m.name)} · ${escH(m.time)}</div>${escH(m.text)}</div>`).join('');
+  let status='';
+  if(memoState==='off') status='메모 저장소 연결 전입니다';
+  else if(memoState==='loading') status='메모 불러오는 중';
+  else if(memoState==='error') status='메모를 불러오지 못했습니다';
+  const off=memoState==='off';
+  const m=msgs[key];
+  return `<div class="memo" data-key="${key}">
+    <div class="memo-h"><span>창업자 메모${list.length?` ${list.length}개`:''}</span><span>${status}</span></div>
+    ${items}
+    <textarea id="memo-${key}" aria-label="메모 내용" placeholder="답변이나 의견을 적어주세요" ${off?'disabled':''}>${escH(drafts[key]||'')}</textarea>
+    <input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" name="website">
+    <div class="memo-row">
+      <input id="memoname-${key}" class="memo-name" aria-label="작성자 이름" placeholder="이름 (선택)" value="${escH(memoName)}" ${off?'disabled':''}>
+      <button class="memo-save" ${off?'disabled':''}>저장</button>
+      ${m?`<span class="memo-msg${m.err?' err':''}">${escH(m.t)}</span>`:''}
+    </div>
+  </div>`;
+}
+async function saveMemo(box){
+  const key=box.dataset.key, ta=box.querySelector('textarea'), text=ta.value.trim();
+  if(!text){msgs[key]={t:'메모 내용을 입력해 주세요.',err:1};renderPanel();return}
+  const [sid,...rest]=key.split('-'); const item=rest.join('-');
+  const scr=SCREENS.find(s=>s.id===sid);
+  const sub=scr&&scr.notes.flatMap(n=>n.subs).find(x=>x.id===item);
+  const payload={key,screen:scr?scr.name:sid,item,title:sub?sub.t:'',name:memoName,text,hp:box.querySelector('.hp').value};
+  box.querySelector('.memo-save').disabled=true;
+  msgs[key]={t:'저장 중…'};
+  try{
+    await fetch(MEMO_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(payload)});
+    await new Promise(r=>setTimeout(r,800));
+    await loadMemos();
+    const saved=(MEMOS[key]||[]).some(m=>m.text===text);
+    if(saved){drafts[key]='';msgs[key]={t:'저장했습니다. 기획자에게 알림이 갑니다.'}}
+    else msgs[key]={t:'저장 확인이 늦어지고 있습니다. 잠시 후 새로고침해 확인해 주세요.',err:1};
+  }catch(e){msgs[key]={t:'저장하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.',err:1}}
+  renderPanel();
+}
 
 function buildNav(){
   let html='', last='', opts='';
@@ -666,7 +733,7 @@ function noteHTML(n){
     <div class="note-h" tabindex="0" role="button"><i class="mk">${n.n}</i><h3>${n.n}. ${n.t}</h3></div>
     <p>${n.d}</p>
     ${subs.map(s=>`<div class="sub"><div class="sub-h"><span class="sid">${s.id}</span><b>${s.t}</b><span class="st ${s.st}">${s.st===q?'확인 필요':'확정'}</span><span class="frs">${s.fr}</span></div>
-      <ul>${s.b.map(l=>`<li>${l}</li>`).join('')}</ul>${s.c?`<p class="caution">${s.c}</p>`:''}</div>`).join('')}
+      <ul>${s.b.map(l=>`<li>${l}</li>`).join('')}</ul>${s.c?`<p class="caution">${s.c}</p>`:''}${s.st===q?memoHTML(cur.id+'-'+s.id):''}</div>`).join('')}
   </section>`;
 }
 
@@ -705,12 +772,18 @@ function show(id){
 
 $('#tabAll').onclick=()=>{tab='all';$('#tabAll').setAttribute('aria-selected','true');$('#tabOne').setAttribute('aria-selected','false');renderPanel()};
 $('#tabOne').onclick=()=>{tab='one';$('#tabOne').setAttribute('aria-selected','true');$('#tabAll').setAttribute('aria-selected','false');renderPanel()};
+pBody.addEventListener('input',e=>{
+  const box=e.target.closest('.memo'); if(!box) return;
+  if(e.target.tagName==='TEXTAREA') drafts[box.dataset.key]=e.target.value;
+  if(e.target.classList.contains('memo-name')){memoName=e.target.value;try{localStorage.setItem('insolMemoName',memoName)}catch(err){}}
+});
+pBody.addEventListener('click',e=>{const b=e.target.closest('.memo-save'); if(b&&!b.disabled) saveMemo(b.closest('.memo'))});
 $('#filter').onchange=e=>{filter=e.target.value;renderPanel()};
 sel.onchange=e=>{location.hash=e.target.value};
 $('#histBtn').onclick=e=>{const h=$('#hist');h.hidden=!h.hidden;e.currentTarget.setAttribute('aria-expanded',String(!h.hidden))};
 document.addEventListener('click',e=>{if(!e.target.closest('#hist,#histBtn'))$('#hist').hidden=true});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
-buildNav(); show(location.hash.slice(1));
+buildNav(); show(location.hash.slice(1)); loadMemos();
 </script>
 </body>
 </html>
