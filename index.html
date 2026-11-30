@@ -170,6 +170,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .p-body{overflow:visible}
   .stage-head .wf{margin-left:0}
 }
+/* 실제 화면 캡처 */
+.shot{position:relative;width:100%;max-width:1200px;margin:0 auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#ffffff;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.shot img.tile{position:absolute;left:0;width:100%;max-width:none;display:block;user-select:none}
+.area.spot{position:absolute;border-radius:3px;outline-offset:1px}
+.area.spot:hover{outline:1.5px dashed var(--mark)}
+.area.spot.active{outline:2px solid var(--mark);background:var(--hl)}
+.stage-head .wf.real{border-style:solid;color:var(--ok-ink);background:var(--ok-bg);border-color:transparent}
 /* 창업자 메모 */
 .memo{margin:8px 0 0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--sunk)}
 .memo-h{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;display:flex;justify-content:space-between}
@@ -192,7 +199,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <header class="top">
     <span class="tag">기획서</span>
     <h1>인솔 전자투표 화면설계서</h1>
-    <span class="ver">v0.3</span>
+    <span class="ver">v0.4</span>
     <button class="hist-btn" id="histBtn" aria-expanded="false">수정이력</button>
     <span class="meta">2026.11.30 · 원본: 전자투표 개발계획서(2025.11.13) · PRD 기준</span>
     <span class="spacer"></span>
@@ -201,6 +208,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   </header>
   <div class="hist" id="hist" hidden>
     <table>
+      <tr><td>v0.4</td><td>2026.11.30</td><td>조합관리자 실제 화면 5개(마이페이지, 서비스 의뢰, 명부 관리, 투표 현황, 대상자 관리)로 교체. 개인정보는 가림 처리. 실제 화면이 없는 3개는 와이어프레임 유지</td></tr>
       <tr><td>v0.3</td><td>2026.11.30</td><td>확인 필요 항목마다 창업자 메모 칸 추가. 메모는 기획자 구글 시트에 저장되고 알림 메일 발송</td></tr>
       <tr><td>v0.2</td><td>2026.11.30</td><td>조합관리자 화면 6개로 확장(이용문의, 견적 의뢰, 명부관리, 투표 현황, 데모 시연, 현장 접수대). 투표자·백오피스 화면은 다음 단계에서 공개</td></tr>
       <tr><td>v0.1</td><td>2026.11.30</td><td>PRD(기능 39개, 확인 필요 16개) 기준 첫 화면설계 7개. 화면은 와이어프레임이며 실제 화면 캡처로 교체 예정</td></tr>
@@ -229,13 +237,118 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 const ok='ok', q='q';
 /* 지금 보여줄 화면 묶음. 투표자·백오피스는 다음 단계에서 연다 */
-const SHOW_GROUPS=['조합관리자 (PC)'];
-const G='조합관리자 (PC)';
+const SHOW_GROUPS=['조합관리자 · 실제 화면','조합관리자 · 와이어프레임 (실제 화면 없음)'];
+const G='조합관리자 · 와이어프레임 (실제 화면 없음)', GR='조합관리자 · 실제 화면';
 const deskA=(on,inner)=>`<div class="desk"><div class="d-top"><span class="logo">인솔</span>
   <div class="gnb">${['명부관리','전자투표','견적문의'].map(x=>`<span${x===on?' class="on"':''}>${x}</span>`).join('')}</div>
   <span style="margin-left:auto;color:var(--muted)">한빛1구역 조합 (예시) · 로그아웃</span></div><div class="d-main">${inner}</div></div>`;
 const inp=(t,w)=>`<div class="m-input"${w?` style="width:${w}"`:''}>${t}</div>`;
 const SCREENS=[
+{id:'r1',group:GR,name:'마이페이지',url:'/front/My/My',fr:'FR-37 · FR-39',
+page:{h:1944,tiles:[['shots/my-1.jpg',0],['shots/my-2.jpg',700],['shots/my-3.jpg',1194.5]]},
+spots:[[1,61,246,1078,152],[2,1043,246,96,111],[3,61,433,1078,107],[4,20,591,570,357],[5,600,591,570,357],[6,20,958,1160,357],[7,20,1370,1160,396]],
+notes:[
+ {n:1,t:'회원 정보',d:'로그인한 조합 계정의 정보를 보여준다.',subs:[
+  {id:'1-1',t:'표시 항목',b:['조합명, 권한(메인관리자), 마지막 접속일이 보인다.'],fr:'권한',st:ok},
+  {id:'1-2',t:'이름 자리 표시 오류',b:['\'○○○ 님의 정보\' 자리에 이름 대신 \'0000-00-00 00:00:00\'이 나온다.','결함인지, 이름을 입력하지 않은 테스트 계정이라 그런지 확인 필요.'],fr:'-',st:q}]},
+ {n:2,t:'회원정보 수정·명부 관리',d:'계정 정보 수정과 명부 관리로 바로 간다.',subs:[
+  {id:'2-1',t:'명부 관리 바로가기',b:['[명부 관리]를 누르면 명부 관리 화면으로 이동한다.','PRD의 \'GNB 명부관리 탭\'은 상단 메뉴가 아니라 이 버튼으로 구현됐다.'],fr:'FR-37',st:ok},
+  {id:'2-2',t:'회원정보 수정 범위',b:['수정할 수 있는 항목(조합명, 담당자, 비밀번호 등)이 원본·PRD에 정해져 있지 않다.'],fr:'FR-01',st:q}]},
+ {n:3,t:'1:1 문의',d:'문의 글과 답변 완료 건수를 보여준다.',subs:[
+  {id:'3-1',t:'문의 현황',b:['문의 글, 답변 완료 건수가 보이고 [더보기+]로 문의 목록에 간다.'],fr:'-',st:ok,c:'원본에서 \'상담이력\'은 검토 항목이었다. PRD 범위 밖 기능이라 스펙 추가 필요'}]},
+ {n:4,t:'투표 현황',d:'전자투표 프로젝트의 진행 중·종료 건수.',subs:[
+  {id:'4-1',t:'건수 집계',b:['아래 프로젝트 목록의 전자투표 2건(모두 종료)과 숫자가 맞다.'],fr:'FR-39',st:ok}]},
+ {n:5,t:'온라인 총회 현황',d:'온라인 총회 프로젝트 건수.',subs:[
+  {id:'5-1',t:'게시대기 집계',b:['목록에 온라인총회 3건이 \'게시대기\'인데 카드에는 진행 중 0, 종료 0이다.','게시대기를 어디에도 세지 않는 것이 맞는지 확인 필요.'],fr:'FR-39',st:q}]},
+ {n:6,t:'전자동의',d:'전자동의 프로젝트 건수.',subs:[
+  {id:'6-1',t:'진행 중 불일치',b:['목록의 동의서 No.1은 상태가 \'진행중\'인데 카드는 진행 중 0건이다.'],fr:'FR-39',st:q}]},
+ {n:7,t:'프로젝트 목록',d:'이 조합의 투표·총회·동의서를 한 목록으로 본다.',subs:[
+  {id:'7-1',t:'목록 항목',b:['번호, 종류, 프로젝트명, 열람(참여)/전체, 기간, 상태. 행을 누르면 상세로 간다.'],fr:'FR-39',st:ok},
+  {id:'7-2',t:'번호 중복',b:['번호가 종류별로 따로 매겨져 No.1이 두 개(동의서, 온라인총회) 있다. 의도한 표기인지 확인 필요.'],fr:'-',st:q}]}
+]},
+{id:'r2',group:GR,name:'서비스 의뢰',url:'/front/Cs/InquiryQuote',fr:'FR-03',
+page:{h:1420,tiles:[['shots/quote-1.jpg',0],['shots/quote-2.jpg',670]]},
+spots:[[1,20,247,1160,206],[2,21,526,1158,68],[3,21,594,1158,204],[4,21,798,1158,68],[5,21,866,1158,290],[6,530,1187,140,54]],
+notes:[
+ {n:1,t:'회원정보',d:'의뢰하는 조합과 담당자 정보.',subs:[
+  {id:'1-1',t:'입력 항목',b:['단체(조합)명, 성명, 직책, 휴대폰번호는 필수(*), 이메일은 선택.'],fr:'FR-03',st:ok},
+  {id:'1-2',t:'로그인 정보 자동 채움',b:['로그인한 상태인데도 회원정보가 비어 있다. 자동으로 채울지 확인 필요.'],fr:'FR-03',st:q}]},
+ {n:2,t:'유선 상담 요청',d:'체크하면 서비스 정보 없이도 견적 문의가 된다.',subs:[
+  {id:'2-1',t:'필수값 해제',b:['체크 시 아래 투표정보의 필수 입력이 풀린다는 안내가 있다.'],fr:'FR-03',st:ok,c:'원본·PRD에 없던 기능. PRD에 추가하고, 체크 시 필수값이 실제로 풀리는지 QA 필요'}]},
+ {n:3,t:'투표 정보',d:'의뢰 제목, 대상자 수, 서비스 기간.',subs:[
+  {id:'3-1',t:'필수 항목',b:['서비스 의뢰 제목, 대상자 수(명), 시작일시, 종료일시가 필수(*).'],fr:'FR-03',st:ok},
+  {id:'3-2',t:'입력 검증',b:['대상자 수가 숫자 전용 입력이 아니다(text).','종료일시가 시작일시보다 빠를 때 막는지 정해지지 않았다.'],fr:'FR-03',st:q}]},
+ {n:4,t:'서비스 범위',d:'필요한 서비스를 중복 선택한다.',subs:[
+  {id:'4-1',t:'선택지',b:['전자투표(스마트폰+PC), OMR, 전자동의서, 온라인총회.'],fr:'FR-03',st:ok},
+  {id:'4-2',t:'전자등기 → 전자동의서',b:['원본·PRD의 선택지는 \'전자등기\'였는데 화면은 \'전자동의서\'다. 바뀐 것이 맞는지 확인 필요.'],fr:'FR-03',st:q}]},
+ {n:5,t:'서비스 의뢰 내용',d:'안건 설명을 자유롭게 쓴다.',subs:[
+  {id:'5-1',t:'500자 제한',b:['안내 문구는 \'500자 내\'인데 입력칸에 글자 수 제한이 걸려 있지 않다.'],fr:'FR-03',st:q}]},
+ {n:6,t:'의뢰 남기기',d:'의뢰서를 제출한다.',subs:[
+  {id:'6-1',t:'제출 후 동작',b:['제출 완료 안내, 내 의뢰 목록 노출, 백오피스 접수 여부는 이번 캡처에서 확인하지 않았다(제출하지 않음).'],fr:'FR-03',st:q}]}
+]},
+{id:'r3',group:GR,name:'명부 관리',url:'/front/My/MemberList',fr:'FR-07 · FR-37 · FR-38',
+page:{h:1369,tiles:[['shots/memberlist-1.jpg',0],['shots/memberlist-2.jpg',619.5]]},
+spots:[[1,20,264,1160,86],[2,20,368,743,38],[3,773,370,407,34],[4,20,445,1160,586],[5,520,1060,160,50],[6,20,1147,1160,44]],
+notes:[
+ {n:1,t:'대상자 정보 검색',d:'명부에서 사람을 찾는다.',subs:[
+  {id:'1-1',t:'검색 대상',b:['성명, 생년월일, 전화번호, 주소로 검색한다. [새로고침]으로 조건을 지운다.'],fr:'FR-38',st:ok}]},
+ {n:2,t:'선택 필터·표시 개수',d:'조건으로 거르고 한 번에 볼 행 수를 고른다.',subs:[
+  {id:'2-1',t:'표시 개수',b:['20개씩, 50개씩, 100개씩.'],fr:'FR-38',st:ok},
+  {id:'2-2',t:'선택 필터 항목',b:['어떤 조건(공유, 다물건, 동의여부 등)으로 거를 수 있는지 스펙이 없다.'],fr:'FR-38',st:q}]},
+ {n:3,t:'엑셀 명부',d:'정해진 양식으로 명부를 올리고 내려받는다.',subs:[
+  {id:'3-1',t:'올리기·내려받기·양식',b:['[엑셀명부 올리기]는 .xlsx, .xls 파일만 받는다.','[양식 다운로드]로 업로드 서식을 받는다.'],fr:'FR-07',st:ok},
+  {id:'3-2',t:'재업로드·오류 안내',b:['다시 올릴 때 덮어쓰는지 추가하는지, 틀린 행을 어떻게 알려주는지 정해지지 않았다.'],fr:'FR-07',st:q}]},
+ {n:4,t:'전자명부 표',d:'등기 기준의 상세 명부. 표 폭이 약 3,000px라 가로로 스크롤한다.',subs:[
+  {id:'4-1',t:'컬럼 구성',b:['연번(토지등소유자·조합원 본번/부번), 소유자 현황(공유, 대표/위임, 다물건, 직위, 성명, 생년월일, 주소, 연락처), 등기정보, 권리내역, 세대주, 동의여부, 비고.','셀 안에서 바로 값을 고칠 수 있다.'],fr:'FR-07',st:ok},
+  {id:'4-2',t:'정비사업 명칭',b:['표 오른쪽 위 \'정비사업 명칭\' 값이 비어 있다. 어디서 입력하는지 확인 필요.'],fr:'FR-07',st:q}]},
+ {n:5,t:'페이지 이동',d:'전체 건수와 페이지.',subs:[
+  {id:'5-1',t:'페이징',b:['\'전체 10건 · 1/1 페이지\'처럼 전체 건수와 현재 페이지를 보여준다.'],fr:'FR-38',st:ok}]},
+ {n:6,t:'삭제·취소·수정·추가',d:'표에서 고친 내용을 저장하거나 행을 늘리고 줄인다.',subs:[
+  {id:'6-1',t:'행 편집',b:['체크한 행 [삭제], 편집 [취소]·[수정], 행 [추가].'],fr:'FR-07',st:ok},
+  {id:'6-2',t:'저장·삭제 확인',b:['[수정]을 눌러야 저장되는지, 삭제 전에 확인창이 뜨는지 정해지지 않았다.'],fr:'FR-07',st:q}]}
+]},
+{id:'r4',group:GR,name:'프로젝트 관리 · 투표 현황',url:'/front/My/VoteDetail/79',fr:'FR-30 ~ FR-33 · FR-39',
+page:{h:1648,tiles:[['shots/vote-1.jpg',0],['shots/vote-2.jpg',700],['shots/vote-3.jpg',898]]},
+spots:[[1,20,318,1160,47],[2,1080,406,100,44],[3,21,476,261,747],[4,282,489,897,238],[5,282,727,897,243],[6,282,986,897,237],[7,20,1264,1160,205]],
+notes:[
+ {n:1,t:'탭',d:'한 프로젝트를 세 탭으로 관리한다.',subs:[
+  {id:'1-1',t:'탭 구성',b:['투표 현황, 대상자 관리, 내려받기.'],fr:'FR-39',st:ok}]},
+ {n:2,t:'개표',d:'조합관리자 화면에 [개표] 버튼이 있다.',subs:[
+  {id:'2-1',t:'개표 권한·절차',b:['누르면 개표 결과 페이지로 이동한다(이번에는 누르지 않음).','PRD는 개표 선언을 인솔이, 키 3개(서버 1·사람 2)가 모여야 하는 것으로 정했다. 조합관리자 버튼과 키 절차의 관계를 확인 필요.'],fr:'FR-30 · FR-31',st:q}]},
+ {n:3,t:'프로젝트 정보',d:'종류, 진행 상태, 일정.',subs:[
+  {id:'3-1',t:'표시 항목',b:['프로젝트 종류, 진행 상태, 발송 일시, 시작 일시, 종료 일시.'],fr:'FR-08',st:ok},
+  {id:'3-2',t:'발송 일시 \'-\'',b:['종료된 투표인데 발송 일시가 \'-\'다. 전자 발송 없이 OMR·서면으로만 진행한 경우의 표기인지 확인 필요.'],fr:'FR-11',st:q}]},
+ {n:4,t:'투표 현황',d:'발송부터 제출까지 단계별 인원.',subs:[
+  {id:'4-1',t:'단계 구분',b:['총 대상, 미발송, 발송완료, 열람, 미열람, 미제출, 철회, 제출완료의 인원과 비율.','\'개표 후에 결과값 노출\' 안내가 있다.'],fr:'FR-31 · FR-39',st:ok},
+  {id:'4-2',t:'철회 \'-명\'',b:['철회만 0이 아니라 \'-명\', 비율 \'-\'로 나온다. 0명과 다른 의미인지 확인 필요.'],fr:'FR-39',st:q}]},
+ {n:5,t:'제출 방식별 현황',d:'전자·OMR·서면 합산.',subs:[
+  {id:'5-1',t:'합산',b:['전자투표 0, 현장OMR 5, 서면결의서 3, 총계 8(88.89%). 수기 값과 전자투표를 합산한다.'],fr:'FR-33',st:ok}]},
+ {n:6,t:'총회 현황',d:'총 대상 대비 제출 방식과 미제출.',subs:[
+  {id:'6-1',t:'표시',b:['총 대상 9명 중 전자투표 0, 현장OMR 5, 서면결의서 3, 미제출 1.'],fr:'FR-33',st:ok}]},
+ {n:7,t:'성원요건 판정',d:'원본·PRD에 없던 기능.',subs:[
+  {id:'7-1',t:'판정 기준 문서화',b:['연번 기준으로 참석(사전투표+출석), 직접참석(현장+온라인)을 세고 요구 비율과 비교해 충족·미충족을 낸다.','요구 비율은 안건별 성원조건 중 최댓값, 공유 물건은 공유자 전원을 연번 1개로 센다고 안내한다.'],fr:'-',st:q,c:'법적 판단에 쓰이는 값이라 계산 규칙을 PRD에 추가하고 사례별로 QA 필요'}]}
+]},
+{id:'r5',group:GR,name:'프로젝트 관리 · 대상자 관리',url:'/front/My/VoteDetail/79?tab=target',fr:'FR-11 · FR-25 · FR-27 · FR-39',
+page:{h:1369,tiles:[['shots/target-1.jpg',0],['shots/target-2.jpg',619]]},
+spots:[[1,20,465,1010,86],[2,1044,491,105,34],[3,20,571,1160,34],[4,20,621,636,512],[5,656,621,163,512],[6,820,621,360,512],[7,21,1155,312,34]],
+notes:[
+ {n:1,t:'대상자 검색',d:'이 투표의 대상자를 찾는다.',subs:[
+  {id:'1-1',t:'검색 대상',b:['성명, 연락처, 주소, 법정동, 지번.'],fr:'FR-38',st:ok}]},
+ {n:2,t:'대상자 발송',d:'투표 링크 발송 화면으로 간다.',subs:[
+  {id:'2-1',t:'발송 화면 이동',b:['[대상자 발송]을 누르면 별도 발송 화면으로 이동한다(이번에는 누르지 않음).'],fr:'FR-11 · FR-39',st:ok}]},
+ {n:3,t:'표시 개수·일괄 작업',d:'목록 단위 작업.',subs:[
+  {id:'3-1',t:'버튼',b:['50개씩/100개씩/전체 보기, [배부일자 일괄등록], [엑셀 다운로드].'],fr:'FR-38',st:ok},
+  {id:'3-2',t:'배부일자',b:['우편 배부일자를 일괄 등록하는 기능이 원본·PRD에 없다. 용도와 입력 형식 확인 필요.'],fr:'-',st:q}]},
+ {n:4,t:'소유자 정보',d:'공유, 대표자, 동의, 성명, 주소, 연락처.',subs:[
+  {id:'4-1',t:'조합관리자 노출 범위',b:['PRD는 조합관리자에게 성명, 연락처, 투표여부, 수신여부만 보이게 했다.','이 화면에는 주소와 동의여부도 보인다. 노출 범위 확인 필요.'],fr:'권한',st:q}]},
+ {n:5,t:'출석 1~3',d:'총회 회차별 출석 방식(현장·전자).',subs:[
+  {id:'5-1',t:'현장출석 구현',b:['회차별로 현장/전자 출석이 표시되고, 오른쪽에 [출석] 버튼이 있다.','PRD는 현장출석을 2단계로 미뤘는데 이미 구현돼 있다. 1차 QA 범위에 넣을지 확인 필요.'],fr:'FR-27',st:q}]},
+ {n:6,t:'사전투표·발송 현황',d:'표 오른쪽으로 이어지는 영역(가로 스크롤).',subs:[
+  {id:'6-1',t:'표시 항목',b:['사전투표 현황 1~3(완료여부, 등록일시, 서면, 제출/철회), 현장, 전자투표·온라인총회 발송상태·발송일시·열람일시, 우편배부, 메모.'],fr:'FR-39',st:ok},
+  {id:'6-2',t:'관리자 대리 제출·철회',b:['행마다 [제출], [철회] 버튼이 있어 조합관리자가 대신 처리할 수 있다.','누가 언제 처리했는지 기록이 남는지, 권한이 맞는지 확인 필요.'],fr:'FR-21 · FR-25',st:q}]},
+ {n:7,t:'온라인총회 안내 SMS',d:'선택한 대상자에게 2차 온라인총회 안내 문자를 보낸다.',subs:[
+  {id:'7-1',t:'즉시 발송',b:['누르는 즉시 실제 문자가 나가고, 발송상태가 \'온라인총회 발송현황\'에 기록된다고 안내한다.'],fr:'FR-11',st:ok,c:'QA 때는 테스트 번호만 선택해서 눌러야 한다'}]}
+]},
 {id:'a1',group:G,name:'이용문의·회원등록',fr:'FR-01 · FR-02',device:'desk',
 html:`<div class="desk"><div class="d-top"><span class="logo">인솔</span><div class="gnb"><span>서비스 소개</span><span>투표 진행 순서</span></div><span style="margin-left:auto" class="m-btn sm">로그인</span></div>
 <div class="d-main" style="max-width:560px;margin:0 auto;width:100%">
@@ -267,7 +380,7 @@ notes:[
   {id:'4-1',t:'승인 전 제한',b:['승인 전에는 견적 의뢰를 할 수 없다.'],fr:'FR-02',st:ok},
   {id:'4-2',t:'로그인 범위·승인 알림',b:['승인 전 로그인 자체를 막는지, 의뢰만 막는지와 승인 결과를 문자·메일로 알려주는지 정해지지 않았다.'],fr:'FR-02',st:q}]}
 ]},
-{id:'a2',group:G,name:'견적 의뢰',fr:'FR-03',device:'desk',
+{id:'a2',group:'대체됨',name:'견적 의뢰',fr:'FR-03',device:'desk',
 html:deskA('견적문의',`
   <div class="area" data-n="1"><div class="form">
     <span>행사 제목</span>${inp('2026년 정기총회')}
@@ -297,7 +410,7 @@ notes:[
   {id:'4-1',t:'목록 노출',b:['제출한 의뢰가 바로 목록에 보이고, 백오피스에도 같은 내용이 보인다.'],fr:'FR-03',st:ok},
   {id:'4-2',t:'상태 단계',b:['원본에 의뢰 상태 단계가 없다. 접수 → 상담 중 → 데모 제작 → 계약 → 완료로 가정했다.','기존 고객이 의뢰서 없이 바로 요청하는 경우도 원본에 \'검토\'로 남아 있다.'],fr:'FR-03',st:q}]}
 ]},
-{id:'a3',group:G,name:'명부관리',fr:'FR-07 · FR-37 · FR-38',device:'desk',
+{id:'a3',group:'대체됨',name:'명부관리',fr:'FR-07 · FR-37 · FR-38',device:'desk',
 html:deskA('명부관리',`
   <div class="m-row" style="justify-content:space-between">
     <div class="area" data-n="1"><div><div class="m-h">원본 명부</div><div class="m-label">최근 업로드 2026.11.24 · 1,248명 · 모든 투표에 공통으로 쓰입니다</div></div></div>
@@ -331,7 +444,7 @@ notes:[
  {n:6,t:'엑셀 다운로드',d:'현재 명부를 내려받는다.',subs:[
   {id:'6-1',t:'반영 확인',b:['화면에서 고친 내용과 검색 조건이 다운로드 파일에 그대로 반영된다.'],fr:'FR-07 · FR-38',st:ok}]}
 ]},
-{id:'a4',group:G,name:'투표 현황·독려',fr:'FR-11 · FR-38 · FR-39',device:'desk',
+{id:'a4',group:'대체됨',name:'투표 현황·독려',fr:'FR-11 · FR-38 · FR-39',device:'desk',
 html:deskA('전자투표',`
   <div class="area" data-n="1"><div class="m-row" style="justify-content:space-between"><div class="m-row">${inp('2026년 정기총회 · 사전투표 ▾','240px')}<span class="pill y">진행 중</span></div><span class="m-btn sm">투표 설계 정보 보기</span></div></div>
   <div class="area" data-n="2"><div class="tiles">
@@ -716,9 +829,22 @@ function buildNav(){
   nav.innerHTML=html; sel.innerHTML=opts;
 }
 
+function shotHTML(s){
+  const h=s.page.h, pct=v=>(v/h*100).toFixed(3)+'%';
+  const tiles=s.page.tiles.map(([src,y],i)=>`<img class="tile" src="${src}" alt="" loading="lazy" style="top:${pct(y)};height:${pct(750)};${i?'clip-path:inset(6.8% 0 0 0)':''}">`).join('');
+  const spots=s.spots.map(([n,x,y,w,hh])=>`<div class="area spot" data-n="${n}" style="left:${(x/12).toFixed(3)}%;top:${pct(y)};width:${(w/12).toFixed(3)}%;height:${pct(hh)}"></div>`).join('');
+  return `<div class="shot" style="aspect-ratio:1200/${h}" role="img" aria-label="${s.name} 실제 화면 캡처">${tiles}${spots}</div>`;
+}
 function renderStage(){
+  if(cur.page){
+    stage.innerHTML=`<div class="stage-head"><h2>${cur.name}</h2><span class="fr">${cur.fr}</span><span class="wf real">실제 화면 · ${cur.url} · 2026.11.30 캡처 · 개인정보 가림</span></div>${shotHTML(cur)}`;
+    bindAreas(); return;
+  }
   const frame=cur.device==='phone'?`<div class="phone"><div class="notch"></div>${cur.html}</div>`:`<div class="desk-wrap">${cur.html}</div>`;
   stage.innerHTML=`<div class="stage-head"><h2>${cur.name}</h2><span class="fr">${cur.fr}</span><span class="wf">와이어프레임 · 실제 화면과 다를 수 있음</span></div>${frame}`;
+  bindAreas();
+}
+function bindAreas(){
   stage.querySelectorAll('.area').forEach(a=>{
     const m=document.createElement('i'); m.className='mk'; m.textContent=a.dataset.n; a.prepend(m);
     a.tabIndex=0; a.setAttribute('role','button'); a.setAttribute('aria-label',`${a.dataset.n}번 스펙 보기`);
